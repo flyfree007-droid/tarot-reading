@@ -2,794 +2,93 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🔮 命运之轮 · 塔罗占卜</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap');
-
-  :root {
-    --bg-deep: #080614;
-    --bg-card: #110d24;
-    --gold: #c9a96e;
-    --gold-light: #e8d5a3;
-    --gold-dark: #8b6914;
-    --purple: #6b3fa0;
-    --purple-deep: #2a1040;
-    --text: #d4c5e8;
-    --text-dim: #8a7fa0;
-    --accent: #c4488a;
-    --reversed-bg: #3a1025;
-  }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    background: var(--bg-deep);
-    color: var(--text);
-    font-family: 'Cormorant Garamond', serif;
-    min-height: 100vh;
-    overflow-x: hidden;
-    cursor: default;
-  }
-
-  #starfield { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-  .fog { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at 50% 40%, transparent 40%, rgba(8,6,20,0.85) 100%); pointer-events: none; z-index: 1; }
-
-  .main { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 2rem 1rem 4rem; }
-
-  .header { text-align: center; margin-bottom: 0.8rem; }
-  .header .moon-phase { font-size: 3.5rem; filter: drop-shadow(0 0 20px rgba(201,169,110,0.4)); animation: float 4s ease-in-out infinite; }
-  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-  .header h1 { font-family: 'Cinzel Decorative', serif; font-size: clamp(1.6rem, 4vw, 2.8rem); font-weight: 900; background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 40%, var(--gold-dark) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; letter-spacing: 0.08em; margin-top: -0.3rem; }
-  .header .subtitle { font-size: 1.05rem; color: var(--text-dim); font-style: italic; letter-spacing: 0.15em; margin-top: 0.3rem; }
-
-  .divider { width: min(280px, 60vw); height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); margin: 0.8rem 0 1.2rem; position: relative; }
-  .divider::after { content: '✦'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--bg-deep); padding: 0 0.8rem; color: var(--gold); font-size: 0.9rem; }
-
-  /* ── Mode Selector ── */
-  .mode-selector { display: flex; gap: 0; margin-bottom: 1.5rem; border: 1px solid rgba(201,169,110,0.3); border-radius: 6px; overflow: hidden; }
-  .mode-btn { font-family: 'Cinzel Decorative', serif; font-size: 0.72rem; letter-spacing: 0.1em; padding: 0.6rem 1.4rem; background: transparent; color: var(--text-dim); border: none; cursor: pointer; transition: all 0.3s; }
-  .mode-btn.active { background: rgba(201,169,110,0.15); color: var(--gold-light); box-shadow: inset 0 0 15px rgba(201,169,110,0.1); }
-  .mode-btn:hover:not(.active) { color: var(--gold); background: rgba(201,169,110,0.05); }
-  .mode-btn + .mode-btn { border-left: 1px solid rgba(201,169,110,0.2); }
-
-  .instruction { text-align: center; color: var(--text-dim); font-size: 1.1rem; letter-spacing: 0.05em; margin-bottom: 2rem; transition: opacity 0.5s; min-height: 3rem; }
-
-  .spread { display: flex; gap: clamp(1rem, 3vw, 2.5rem); flex-wrap: wrap; justify-content: center; perspective: 2000px; margin-bottom: 2rem; }
-
-  .card-slot { display: flex; flex-direction: column; align-items: center; gap: 0.8rem; }
-  .card-label { font-family: 'Cinzel Decorative', serif; font-size: 0.75rem; letter-spacing: 0.15em; color: var(--gold); opacity: 0; transform: translateY(10px); transition: all 0.6s ease; }
-  .card-slot.revealed .card-label { opacity: 1; transform: translateY(0); }
-
-  /* ── The Card ── */
-  .card { width: clamp(120px, 24vw, 175px); height: clamp(190px, 40vw, 290px); position: relative; cursor: pointer; transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1); border-radius: 10px; }
-  .card.flipped { transform: rotateY(180deg); cursor: default; }
-  .card.flipped:hover { transform: rotateY(180deg) scale(1.02); }
-  .card:hover:not(.flipped) { transform: translateY(-8px) scale(1.03); filter: brightness(1.15); }
-  .card-front, .card-back { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 10px; overflow: hidden; }
-
-  /* ── Card Front (Image) ── */
-  .card-front { transform: rotateY(180deg); border: 1.5px solid var(--gold); box-shadow: 0 0 25px rgba(107,63,160,0.3), inset 0 0 40px rgba(107,63,160,0.08); }
-
-  .card-front .card-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform 0.5s ease;
-  }
-
-  .card-front .card-img-overlay {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 1.8rem 0.6rem 0.4rem;
-    background: linear-gradient(to top, rgba(8,6,20,0.95) 0%, rgba(8,6,20,0.75) 15%, rgba(8,6,20,0.2) 40%, transparent 55%);
-    text-align: center;
-    transition: all 0.5s;
-    pointer-events: none;
-  }
-
-  .card-front .card-name { font-family: 'Cinzel Decorative', serif; font-size: clamp(0.7rem, 1.8vw, 0.95rem); font-weight: 700; color: var(--gold-light); letter-spacing: 0.06em; line-height: 1.3; text-shadow: 0 0 10px rgba(0,0,0,0.8); }
-  .card-front .card-roman { font-size: 0.58rem; color: rgba(232,213,163,0.8); font-style: italic; letter-spacing: 0.08em; text-shadow: 0 0 8px rgba(0,0,0,0.8); }
-  .card-front .card-meaning { font-size: clamp(0.55rem, 1.3vw, 0.7rem); color: #e0d5f0; line-height: 1.5; margin-top: 0.15rem; padding: 0 0.2rem; opacity: 0; transform: translateY(8px); transition: all 0.5s ease 0.4s; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
-  .card.flipped .card-meaning { opacity: 1; transform: translateY(0); }
-  .card-front .card-keywords { font-size: 0.55rem; margin-top: 0.15rem; padding: 0.2rem 0.3rem 0; letter-spacing: 0.04em; opacity: 0; transition: opacity 0.5s ease 0.6s; color: var(--gold); text-shadow: 0 0 4px rgba(0,0,0,0.8); }
-  .card.flipped .card-keywords { opacity: 1; }
-
-  /* ── Reversed card styling ── */
-  .card.reversed .card-front .card-img { transform: rotate(180deg); }
-  .card.reversed .card-front { border-color: var(--accent); box-shadow: 0 0 30px rgba(196,72,138,0.3), inset 0 0 40px rgba(196,72,138,0.1); }
-  .card.reversed .card-front .card-name { color: var(--accent); }
-  .card.reversed .card-front .card-roman { color: #d4a0b8; }
-  .card.reversed .card-front .card-keywords { color: var(--accent); }
-  .card.reversed .card-front .card-img-overlay { background: linear-gradient(to top, rgba(42,16,37,0.95) 0%, rgba(42,16,37,0.6) 50%, transparent 100%); }
-
-  /* ── Badge ── */
-  .card-badge { position: absolute; top: 6px; right: 8px; font-family: 'Cinzel Decorative', serif; font-size: 0.55rem; padding: 3px 7px; border-radius: 3px; letter-spacing: 0.1em; z-index: 5; opacity: 0; transform: scale(0.5); transition: all 0.4s ease 0.3s; pointer-events: none; backdrop-filter: blur(4px); }
-  .card.flipped .card-badge { opacity: 1; transform: scale(1); }
-  .card-badge.upright { background: rgba(201,169,110,0.25); color: var(--gold-light); border: 1px solid rgba(201,169,110,0.4); }
-  .card-badge.reversed-badge { background: rgba(196,72,138,0.25); color: var(--accent); border: 1px solid rgba(196,72,138,0.4); }
-
-  /* ── Card Back ── */
-  .card-back {
-    background: #0b0720 url('images/back.jpg?v=2') center/cover no-repeat;
-    border: 1.5px solid rgba(201,169,110,0.35);
-    box-shadow: 0 2px 20px rgba(139,105,20,0.12);
-  }
-  .card-back .card-back-inner { display: none; }
-
-  /* ── Reading Panel ── */
-  .reading { max-width: 680px; width: 100%; text-align: center; opacity: 0; transform: translateY(20px); transition: all 0.8s ease 0.3s; pointer-events: none; }
-  .reading.active { opacity: 1; transform: translateY(0); pointer-events: auto; }
-  .reading .reading-title { font-family: 'Cinzel Decorative', serif; font-size: 1.3rem; color: var(--gold-light); letter-spacing: 0.1em; margin-bottom: 1rem; }
-  .reading .reading-text { font-size: 1.05rem; line-height: 1.8; color: var(--text); font-style: italic; padding: 1.5rem 2rem; background: rgba(17,13,36,0.7); border: 1px solid rgba(201,169,110,0.2); border-radius: 12px; position: relative; }
-  .reading .reading-text::before, .reading .reading-text::after { content: '"'; font-family: 'Cinzel Decorative', serif; font-size: 2.5rem; color: var(--gold); opacity: 0.3; position: absolute; line-height: 1; }
-  .reading .reading-text::before { top: -0.3rem; left: 0.8rem; }
-  .reading .reading-text::after { bottom: -1.5rem; right: 0.8rem; }
-
-  /* ── Single/Three Card Summary ── */
-  .reading .reading-card-summary { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
-  .reading .mini-card { display: inline-flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.5rem; background: rgba(17,13,36,0.8); border: 1px solid rgba(201,169,110,0.25); border-radius: 10px; overflow: hidden; width: 90px; }
-  .reading .mini-card.reversed-mini { border-color: rgba(196,72,138,0.3); background: rgba(42,16,37,0.8); }
-  .reading .mini-card .mini-img { width: 100%; height: auto; border-radius: 4px; display: block; }
-  .reading .mini-card .mini-img.reversed-img { transform: rotate(180deg); }
-  .reading .mini-card .mini-name { font-family: 'Cinzel Decorative', serif; font-size: 0.7rem; color: var(--gold-light); margin-top: 0.2rem; }
-  .reading .mini-card.reversed-mini .mini-name { color: var(--accent); }
-  .reading .mini-card .mini-pos { font-size: 0.6rem; color: var(--text-dim); }
-  .reading .mini-card .mini-badge { font-size: 0.5rem; letter-spacing: 0.1em; margin-top: 0.1rem; padding: 1px 6px; border-radius: 3px; }
-  .reading .mini-card .mini-badge.upright-badge { color: var(--gold); border: 1px solid rgba(201,169,110,0.3); }
-  .reading .mini-card .mini-badge.reversed-badge { color: var(--accent); border: 1px solid rgba(196,72,138,0.3); }
-
-  .btn-row { display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; justify-content: center; }
-  .btn { font-family: 'Cinzel Decorative', serif; font-size: 0.8rem; letter-spacing: 0.12em; padding: 0.8rem 2rem; border: 1px solid var(--gold); background: transparent; color: var(--gold); cursor: pointer; border-radius: 4px; transition: all 0.3s; text-transform: uppercase; }
-  .btn:hover { background: rgba(201,169,110,0.1); box-shadow: 0 0 20px rgba(201,169,110,0.2); }
-  .btn.primary { background: rgba(201,169,110,0.12); border-color: var(--gold-light); color: var(--gold-light); }
-  .btn.primary:hover { background: rgba(201,169,110,0.25); box-shadow: 0 0 30px rgba(201,169,110,0.3); }
-
-  .flip-progress { display: flex; gap: 0.4rem; margin-bottom: 1.5rem; }
-  .flip-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(201,169,110,0.2); border: 1px solid rgba(201,169,110,0.3); transition: all 0.4s; }
-  .flip-dot.done { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
-
-  /* ── Deck Pile ── */
-  .deck-area { position: relative; width: 100%; min-height: 360px; display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem; overflow: visible; z-index: 5; }
-  .deck-pile { position: relative; width: 140px; height: 210px; cursor: pointer; transition: transform 0.3s; }
-  .deck-pile:hover { transform: translateY(-6px); }
-  .deck-pile:active { transform: scale(0.96); }
-  .deck-pile .stack-card {
-    position: absolute;
-    inset: 0;
-    border-radius: 10px;
-    border: 2px solid rgba(201,169,110,0.5);
-    background: #0b0720 url('images/back.jpg?v=2') center/cover no-repeat;
-    box-shadow: 0 4px 25px rgba(139,105,20,0.15);
-    transition: all 0.4s ease;
-  }
-  .deck-pile .stack-card:nth-child(1) { transform: translate(-3px, -3px) rotate(-1.5deg); }
-  .deck-pile .stack-card:nth-child(2) { transform: translate(0, -1.5px) rotate(0deg); }
-  .deck-pile .stack-card:nth-child(3) { transform: translate(3px, 0) rotate(1.5deg); }
-  .deck-pile .stack-card:nth-child(4) { transform: translate(1.5px, 2px) rotate(0.8deg); }
-  .deck-pile .stack-card:nth-child(5) { transform: translate(-1.5px, 3px) rotate(-0.8deg); }
-  .deck-pile .deck-hint {
-    position: absolute;
-    bottom: -40px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-family: 'Cinzel Decorative', serif;
-    font-size: 0.65rem;
-    letter-spacing: 0.12em;
-    color: rgba(201,169,110,0.6);
-    white-space: nowrap;
-    animation: hintFloat 2s ease-in-out infinite;
-  }
-  @keyframes hintFloat {
-    0%, 100% { opacity: 0.4; transform: translateX(-50%) translateY(0); }
-    50% { opacity: 0.8; transform: translateX(-50%) translateY(-4px); }
-  }
-  .deck-pile.shuffling .stack-card {
-    animation: shuffleCards 0.6s ease-out;
-  }
-  .deck-pile.shuffling .stack-card:nth-child(2) { animation-delay: 0.05s; }
-  .deck-pile.shuffling .stack-card:nth-child(3) { animation-delay: 0.1s; }
-  .deck-pile.shuffling .stack-card:nth-child(4) { animation-delay: 0.15s; }
-  .deck-pile.shuffling .stack-card:nth-child(5) { animation-delay: 0.2s; }
-  @keyframes shuffleCards {
-    0% { transform: translate(0,0) rotate(0); }
-    30% { transform: translate(var(--sx, 10px), var(--sy, -10px)) rotate(var(--sr, 10deg)); }
-    60% { transform: translate(calc(var(--sx, 10px) * -0.5), calc(var(--sy, -10px) * 0.8)) rotate(calc(var(--sr, 10deg) * -0.5)); }
-    100% { transform: translate(0, 0) rotate(0); }
-  }
-
-  /* ── Fan Layout ── */
-  .fan-container {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    padding: 2rem 1rem;
-  }
-  .fan-card-wrap {
-    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-    cursor: pointer;
-    position: relative;
-  }
-  .fan-card-wrap:hover { transform: translateY(-16px) scale(1.08) !important; z-index: 20 !important; }
-  .fan-card-wrap:hover .fan-glow { opacity: 1; }
-  .fan-card-wrap.selected { transform: translateY(-30px) scale(1.05) !important; }
-  .fan-card-wrap.selected .fan-glow { opacity: 1; background: rgba(201,169,110,0.3); box-shadow: 0 0 30px rgba(201,169,110,0.5); }
-  .fan-card-wrap.selected::after {
-    content: '\2713';
-    position: absolute;
-    top: -6px;
-    right: -4px;
-    width: 22px;
-    height: 22px;
-    background: var(--gold);
-    color: #080614;
-    border-radius: 50%;
-    font-size: 0.7rem;
-    font-weight: bold;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 30;
-    box-shadow: 0 0 12px rgba(201,169,110,0.6);
-  }
-  .fan-glow {
-    position: absolute;
-    inset: -6px;
-    border-radius: 14px;
-    opacity: 0.18;
-    background: rgba(201,169,110,0.08);
-    box-shadow: 0 0 20px rgba(201,169,110,0.1), 0 0 40px rgba(139,105,20,0.06);
-    transition: opacity 0.3s;
-    pointer-events: none;
-  }
-  .fan-card-wrap .card {
-    cursor: pointer;
-    box-shadow: 0 0 18px rgba(201,169,110,0.15), 0 4px 20px rgba(0,0,0,0.5);
-  }
-  /* ── Reveal area ── */
-  .reveal-area { display: none; gap: clamp(1rem, 3vw, 2.5rem); flex-wrap: wrap; justify-content: center; margin-bottom: 2rem; }
-  .reveal-area.active { display: flex; }
-
-  /* ── Instruction updates ── */
-  .instruction .counter { color: var(--gold-light); font-weight: 600; }
-
-  @media (max-width: 640px) {
-    .card { width: 105px; height: 168px; }
-    .card-front .card-overlay { padding: 1.5rem 0.3rem 0.3rem; }
-    .card-front .card-name { font-size: 0.58rem; }
-    .card-front .card-meaning { font-size: 0.48rem; }
-    .reading .reading-text { padding: 1rem 1.2rem; font-size: 0.9rem; }
-    .mode-btn { padding: 0.5rem 1rem; font-size: 0.65rem; }
-    .card-badge { font-size: 0.48rem; top: 4px; right: 4px; }
-    .reading .mini-card { width: 65px; }
-    .deck-area { min-height: 280px; }
-    .deck-pile { width: 110px; height: 168px; }
-        .fan-container { gap: 0.3rem; padding: 1.5rem 0.3rem; }
-  }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>命运之轮 · 塔罗占卜</title>
+<meta name="description" content="命运之轮——一座安静、离线可用的塔罗占卜小屋。22 张大阿卡纳，支持单张、时间流、三牌指引、五牌十字与今日一牌。静心抽牌，听见自己的声音。">
+<meta name="theme-color" content="#080614">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="命运之轮 · 塔罗占卜">
+<meta property="og:description" content="静心，抽一张牌，听听命运的低语。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23110d24'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23c9a96e' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23e8d5a3'/%3E%3Cpath d='M32 6v9M32 49v9M6 32h9M49 32h9' stroke='%23c9a96e' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/cinzel-decorative-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="images/back.webp" as="image" type="image/webp">
+<link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
-<canvas id="starfield"></canvas>
-<div class="fog"></div>
+<canvas id="starfield" aria-hidden="true"></canvas>
+<div class="fog" aria-hidden="true"></div>
 
-<div class="main">
-  <div class="header">
-    <div class="moon-phase">🔮</div>
+<div class="site">
+  <header class="header">
+    <div class="moon-phase" aria-hidden="true">🔮</div>
     <h1>命运之轮</h1>
     <p class="subtitle">The Wheel of Fortune</p>
-  </div>
-  <div class="divider"></div>
+  </header>
+  <div class="divider" aria-hidden="true"></div>
 
-  <!-- Mode Selector -->
-  <div class="mode-selector" id="modeSelector">
-    <button class="mode-btn" data-mode="single" onclick="switchMode('single')">☽ 单张占卜</button>
-    <button class="mode-btn active" data-mode="three" onclick="switchMode('three')">☀ 三牌阵</button>
-  </div>
-
-  <p class="instruction" id="instruction">静心凝神，在心中默念你的问题</p>
-
-  <div class="deck-area" id="deckArea"></div>
-  <div class="reveal-area" id="revealArea"></div>
-
-  <div class="reading" id="reading">
-    <div class="reading-title">✦ 命运的低语 ✦</div>
-    <div class="reading-card-summary" id="cardSummary"></div>
-    <div class="reading-text" id="readingText"></div>
-    <div class="btn-row">
-      <button class="btn primary" onclick="reshuffle()">🔮 重新占卜</button>
+  <main>
+    <div class="mode-selector" id="modeSelector" role="group" aria-label="选择牌阵">
+      <button class="mode-btn" type="button" data-spread="single" aria-pressed="false">单张</button>
+      <button class="mode-btn active" type="button" data-spread="three" aria-pressed="true">时间流</button>
+      <button class="mode-btn" type="button" data-spread="guidance" aria-pressed="false">指引</button>
+      <button class="mode-btn" type="button" data-spread="cross" aria-pressed="false">五牌十字</button>
+      <button class="mode-btn" type="button" data-spread="daily" aria-pressed="false">今日牌</button>
     </div>
-  </div>
+    <p class="spread-hint" id="spreadHint"></p>
+
+    <div class="question-field" id="questionField">
+      <label class="sr-only" for="questionInput">你想问的事（选填）</label>
+      <input id="questionInput" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="写下你此刻想问的事（选填）">
+    </div>
+
+    <p class="instruction" id="instruction" role="status">静心凝神，在心中默念你想问的事</p>
+
+    <div class="deck-area" id="deckArea"></div>
+    <div class="reveal-area" id="revealArea"></div>
+
+    <section class="reading" id="reading" aria-labelledby="readingTitle">
+      <div class="reading-head">
+        <p class="reading-eyebrow" id="readingEyebrow">✦ 命运的低语 ✦</p>
+        <h2 class="reading-title" id="readingTitle" tabindex="-1"></h2>
+        <p class="reading-date" id="readingDate"></p>
+        <p class="reading-question" id="readingQuestion" hidden></p>
+      </div>
+      <div class="reading-summary">
+        <div class="tone-row" id="readingChips"></div>
+        <p class="summary-text" id="summaryText"></p>
+      </div>
+      <ol class="reading-list" id="readingList"></ol>
+      <div class="reading-actions">
+        <button class="btn" id="copyBtn" type="button">复制文字解读</button>
+        <button class="btn primary" id="againBtn" type="button">再占一次</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <button class="link-btn" id="historyBtn" type="button">✦ 占卜记录 <span id="historyCount"></span></button>
+    <p class="disclaimer">塔罗是一面照见内心的镜子，结果仅供娱乐与自我反思，不构成任何专业建议。</p>
+  </footer>
 </div>
 
-<script>
-// ═══════════════════════════════════════
-const MAJOR_ARCANA = [
-  { id:0, name:'愚者', en:'The Fool', roman:'0', keywords:'开始·冒险·天真', keywordsR:'鲁莽·轻率·风险',
-    upright:'新的旅程即将开启。保持开放的心态，勇敢迈出第一步。命运的齿轮已为你转动，相信直觉，无畏前行。',
-    reversed:'冲动之举可能带来风险。暂停脚步，审视方向，莫让天真变成鲁莽。' },
-  { id:1, name:'魔术师', en:'The Magician', roman:'I', keywords:'创造力·意志·掌控', keywordsR:'欺骗·滥用·失控',
-    upright:'你拥有实现目标所需的一切力量。集中意志，善用资源，此刻正是将愿景化为现实的时刻。',
-    reversed:'才能被浪费或滥用。警惕操纵与欺骗，确认你手中的工具是否真的为你所用。' },
-  { id:2, name:'女祭司', en:'The High Priestess', roman:'II', keywords:'直觉·潜意识·神秘', keywordsR:'沉默·封闭·忽视',
-    upright:'答案不在外界，而在你内心深处。静下来，倾听直觉的低语。有些真相需要时间去浮现。',
-    reversed:'忽略了内心的声音。表面的喧嚣掩盖了真相，你需要独处，重新连接内在智慧。' },
-  { id:3, name:'皇后', en:'The Empress', roman:'III', keywords:'丰饶·滋养·创造', keywordsR:'依赖·窒息·停滞',
-    upright:'丰盛的季节到了。无论是事业、情感还是创意，大地母亲将赐予你丰厚的回报。拥抱生命的美好。',
-    reversed:'过度依赖或停滞。注意平衡给予与接受，不要让滋养变成窒息。' },
-  { id:4, name:'皇帝', en:'The Emperor', roman:'IV', keywords:'权威·秩序·掌控', keywordsR:'专制·混乱·失控',
-    upright:'秩序与纪律将带来稳定。以坚定的意志建立你的王国，承担责任，成为自己的主宰。',
-    reversed:'专制或失控。权力被滥用，或是你过于抗拒规则。寻找灵活与纪律之间的平衡。' },
-  { id:5, name:'教皇', en:'The Hierophant', roman:'V', keywords:'传统·指引·信仰', keywordsR:'反叛·质疑·突破',
-    upright:'寻求导师的指引，或遵循传统的智慧。有时候，答案就在被验证过的道路之上。',
-    reversed:'打破常规，质疑权威。你不需要别人的许可来走自己的路。' },
-  { id:6, name:'恋人', en:'The Lovers', roman:'VI', keywords:'选择·关系·和谐', keywordsR:'冲突·错误·分裂',
-    upright:'重要的抉择即将到来。跟随真心，选择与你的价值观相契合的道路。真诚的关系将带来成长。',
-    reversed:'价值观冲突或错误的选择。审视内心的真正渴望，不要被表象迷惑。' },
-  { id:7, name:'战车', en:'The Chariot', roman:'VII', keywords:'胜利·意志·征服', keywordsR:'失控·冒进·翻车',
-    upright:'克服万难，势如破竹。强大的意志力将带你冲破一切阻碍。保持专注，胜利在望。',
-    reversed:'失控或方向错误。急躁冒进只会翻车，你需要停下来重新掌控缰绳。' },
-  { id:8, name:'力量', en:'Strength', roman:'VIII', keywords:'勇气·耐心·内在力', keywordsR:'恐惧·软弱·失控',
-    upright:'真正的力量来自内心。用温柔与耐心驯服内心的猛兽，你比想象中更强大。',
-    reversed:'自我怀疑或失控。内心的恐惧正在吞噬你的力量，你需要重新找回自信。' },
-  { id:9, name:'隐士', en:'The Hermit', roman:'IX', keywords:'内省·孤独·智慧', keywordsR:'孤僻·逃避·迷失',
-    upright:'退一步，寻找内心的灯塔。独处的时光将带来深刻的洞见，答案就在你的灵魂深处。',
-    reversed:'过度孤立或逃避。孤独变成了孤僻，你需要重新与世界建立连接。' },
-  { id:10, name:'命运之轮', en:'Wheel of Fortune', roman:'X', keywords:'转折·宿命·循环', keywordsR:'厄运·抗拒·停滞',
-    upright:'命运之轮正在转动！好运将至，抓住时机。人生有起有落，此刻正是上升的节点。',
-    reversed:'厄运或抗拒改变。与其对抗命运之流，不如顺势而为。转折终会到来。' },
-  { id:11, name:'正义', en:'Justice', roman:'XI', keywords:'公正·真相·因果', keywordsR:'不公·逃避·偏见',
-    upright:'真相终将大白，公正必会降临。每一个选择都有其结果，相信因果法则的运作。',
-    reversed:'不公正或逃避责任。真相被掩盖，或是你拒绝面对自己的过错。' },
-  { id:12, name:'倒吊人', en:'The Hanged Man', roman:'XII', keywords:'牺牲·放手·新视角', keywordsR:'固执·无谓·卡住',
-    upright:'换个角度看世界。暂时的停滞不是终点，而是一种更高层次的洞察。放手即是获得。',
-    reversed:'无谓的牺牲或固执。你卡住了，却不愿改变视角。是时候挣脱自我设限的绳索了。' },
-  { id:13, name:'死神', en:'Death', roman:'XIII', keywords:'终结·重生·蜕变', keywordsR:'抗拒·停滞·恐惧',
-    upright:'不必恐惧——这不是肉体的死亡，而是旧我的终结。告别过去，迎接新生，蜕变已在发生。',
-    reversed:'抗拒改变或停滞不前。你死死抓住已经死去的东西，请放手，让生命自然流动。' },
-  { id:14, name:'节制', en:'Temperance', roman:'XIV', keywords:'平衡·调和·耐心', keywordsR:'失衡·过度·极端',
-    upright:'中庸之道带来和谐。融合对立的力量，寻找恰到好处的平衡点。一切都在正确的时间发生。',
-    reversed:'失衡或过度。某一方面已经失控，你需要重新校准自己的生活节奏。' },
-  { id:15, name:'恶魔', en:'The Devil', roman:'XV', keywords:'欲望·束缚·阴影', keywordsR:'觉醒·挣脱·自由',
-    upright:'审视你的欲望与执念。那些看似无法挣脱的枷锁，其实钥匙就在你手中。面对阴影，你才能自由。',
-    reversed:'挣脱束缚，觉醒的时刻。你终于看清了那些控制你的力量，解脱就在眼前。' },
-  { id:16, name:'高塔', en:'The Tower', roman:'XVI', keywords:'崩塌·觉醒·突变', keywordsR:'勉强·延迟·恐惧',
-    upright:'旧有的结构正在崩塌。看似灾难，实则是解放。当高塔倾倒，你才能看见真正的天空。',
-    reversed:'勉强维持或延迟崩溃。你在极力阻止不可避免的改变，但裂缝已经出现。' },
-  { id:17, name:'星星', en:'The Star', roman:'XVII', keywords:'希望·疗愈·灵感', keywordsR:'失望·怀疑·迷失',
-    upright:'黑暗中闪耀的星光。疗愈已经开始，希望重燃。相信自己，宇宙正在为你指引方向。',
-    reversed:'希望破灭或自我怀疑。你暂时看不到光，但它从未消失。请继续相信。' },
-  { id:18, name:'月亮', en:'The Moon', roman:'XVIII', keywords:'幻象·恐惧·潜意识', keywordsR:'消退·明朗·真相',
-    upright:'在月光下，一切都不似表面所见。直面内心的恐惧与幻象，穿过迷雾，方能抵达真相。',
-    reversed:'恐惧消退，迷雾散去。混乱即将结束，真相正从黑暗中浮现。' },
-  { id:19, name:'太阳', en:'The Sun', roman:'XIX', keywords:'喜悦·成功·活力', keywordsR:'阴霾·过度·自负',
-    upright:'阳光普照！这是充满喜悦、成功与活力的时刻。一切都清晰明朗，尽情享受这份温暖。',
-    reversed:'短暂的阴霾或过分乐观。快乐被遮蔽，但太阳终会出来。保持信心。' },
-  { id:20, name:'审判', en:'Judgement', roman:'XX', keywords:'觉醒·召唤·重生', keywordsR:'逃避·懊悔·停滞',
-    upright:'觉醒的号角已经吹响。回应内心深处的召唤，拥抱全新的使命。这是灵魂重生的时刻。',
-    reversed:'逃避召唤或自我审判。你拒绝听到内心的声音，或是沉溺于过去的懊悔之中。' },
-  { id:21, name:'世界', en:'The World', roman:'XXI', keywords:'圆满·完成·整合', keywordsR:'未竟·延迟·遗憾',
-    upright:'一个完整周期的终结。旅途圆满，收获满满。庆祝你的成就，准备迎接新的冒险。',
-    reversed:'未完成或延迟的圆满。你还差最后一步，不要在此刻放弃。' }
-];
-
-// ═══════════════════════════════════════
-//  STARFIELD
-// ═══════════════════════════════════════
-const canvas = document.getElementById('starfield');
-const ctx = canvas.getContext('2d');
-let stars = [], shootingStars = [];
-
-function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
-
-function createStars() {
-  stars = [];
-  const count = Math.floor((canvas.width * canvas.height) / 1800);
-  for (let i = 0; i < count; i++) {
-    stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 1.5 + 0.3, twinkle: Math.random() * Math.PI * 2, speed: 0.01 + Math.random() * 0.03, alpha: 0.3 + Math.random() * 0.7 });
-  }
-}
-createStars();
-window.addEventListener('resize', createStars);
-
-function spawnShootingStar() {
-  if (Math.random() < 0.003) {
-    shootingStars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height * 0.5, len: 40 + Math.random() * 80, speed: 8 + Math.random() * 12, angle: Math.PI/4 + Math.random()*0.3, life: 0, maxLife: 40 + Math.random() * 30 });
-  }
-}
-
-function drawStarfield() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  stars.forEach(s => {
-    s.twinkle += s.speed;
-    const a = s.alpha * (0.5 + 0.5*Math.sin(s.twinkle));
-    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fillStyle = `rgba(220,210,255,${a})`; ctx.fill();
-    if (s.r > 1.1) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r*2.5, 0, Math.PI*2); ctx.fillStyle = `rgba(180,150,255,${a*0.1})`; ctx.fill(); }
-  });
-  spawnShootingStar();
-  shootingStars = shootingStars.filter(s => {
-    s.life++; if (s.life > s.maxLife) return false;
-    const p = s.life/s.maxLife, a = p<0.2 ? p/0.2 : 1-(p-0.2)/0.8;
-    const ex = s.x - Math.cos(s.angle)*s.len, ey = s.y + Math.sin(s.angle)*s.len;
-    const g = ctx.createLinearGradient(s.x, s.y, ex, ey);
-    g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(ex, ey); ctx.strokeStyle = g; ctx.lineWidth = 1.5; ctx.stroke();
-    s.x -= Math.cos(s.angle)*s.speed; s.y += Math.sin(s.angle)*s.speed;
-    return true;
-  });
-  requestAnimationFrame(drawStarfield);
-}
-drawStarfield();
-
-// ═══════════════════════════════════════
-function shuffle(a) { const arr = [...a]; for (let i=arr.length-1; i>0; i--) { const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
-
-// ═══════════════════════════════════════
-//  CARD DRAW INTERACTION
-// ═══════════════════════════════════════
-let currentMode = 'three';
-let stage = 'deck'; // deck | draw | reveal
-let fanCards = [];      // 7 cards spread for selection
-let selectedIndices = []; // indices into fanCards
-let drawnCards = [];    // final selected cards
-let currentDrawCount = 0;
-
-function getCardCount() { return currentMode === 'single' ? 1 : 3; }
-function cardImagePath(id) { return 'images/' + id + '.jpg'; }
-
-// ── Create card HTML (back-only for deck/fan, full for reveal) ──
-function createCardBackHTML() {
-  return `<div class="card-back-inner"></div>`;
-}
-
-function createCardFrontHTML(card) {
-  const meaning = card.isReversed ? card.reversed : card.upright;
-  const kw = card.isReversed ? (card.keywordsR || card.keywords) : card.keywords;
-  return `
-    <img class="card-img" src="${cardImagePath(card.id)}" alt="${card.name}" loading="lazy">
-    <div class="card-img-overlay">
-      <div class="card-name">${card.name}</div>
-      <div class="card-roman">${card.roman} · ${card.en}</div>
-      <div class="card-meaning">${meaning}</div>
-      <div class="card-keywords">${kw}</div>
+<dialog class="history-dialog" id="historyDialog" aria-labelledby="historyTitle">
+  <div class="dialog-inner">
+    <div class="dialog-head">
+      <h2 class="dialog-title" id="historyTitle">✦ 占卜记录</h2>
+      <button class="icon-btn" id="historyCloseBtn" type="button" aria-label="关闭记录">✕</button>
     </div>
-  `;
-}
-
-function createFullCardElement(card, index) {
-  const cardEl = document.createElement('div');
-  cardEl.className = 'card' + (card.isReversed ? ' reversed' : '');
-  cardEl.setAttribute('data-index', index);
-  const badge = document.createElement('div');
-  badge.className = 'card-badge ' + (card.isReversed ? 'reversed-badge' : 'upright');
-  badge.textContent = card.isReversed ? '逆位' : '正位';
-  const front = document.createElement('div');
-  front.className = 'card-front';
-  front.innerHTML = createCardFrontHTML(card);
-  const back = document.createElement('div');
-  back.className = 'card-back';
-  back.innerHTML = createCardBackHTML();
-  cardEl.appendChild(front);
-  cardEl.appendChild(back);
-  cardEl.appendChild(badge);
-  return cardEl;
-}
-
-// ── Stage: DECK ──
-function showDeck() {
-  stage = 'deck';
-  selectedIndices = [];
-  drawnCards = [];
-  currentDrawCount = 0;
-  document.getElementById('reading').classList.remove('active');
-  document.getElementById('reading').style.display = 'none';
-  document.getElementById('revealArea').classList.remove('active');
-  document.getElementById('revealArea').innerHTML = '';
-  document.getElementById('instruction').style.opacity = '1';
-  document.getElementById('instruction').style.display = '';
-  document.getElementById('instruction').innerHTML = '静心凝神，在心中默念你的问题';
-
-  const deckArea = document.getElementById('deckArea');
-  deckArea.innerHTML = `
-    <div class="deck-pile" id="deckPile" onclick="fanOut()">
-      ${[1,2,3,4,5].map(() => '<div class="stack-card"></div>').join('')}
-      <div class="deck-hint">轻触牌堆 · 抽取命运</div>
+    <ol class="history-list" id="historyList"></ol>
+    <div class="dialog-foot">
+      <small>记录只保存在这台设备的浏览器里，最多保留最近 20 条。</small>
+      <button class="mini-btn danger" id="historyClearBtn" type="button">清空全部</button>
     </div>
-  `;
-}
+  </div>
+</dialog>
 
-// ── Stage: FAN OUT ──
-function fanOut() {
-  const pile = document.getElementById('deckPile');
-  if (!pile) return;
-  pile.classList.add('shuffling');
-  
-  // Prepare cards
-  const count = getCardCount();
-  fanCards = shuffle(MAJOR_ARCANA).slice(0, 7).map(card => ({
-    ...card,
-    isReversed: Math.random() < 0.5
-  }));
-  selectedIndices = [];
-  currentDrawCount = 0;
-  
-  const inst = document.getElementById('instruction');
-  inst.innerHTML = count === 1
-    ? '命运已为你展开七张牌<br>凭直觉选择<span class="counter">1</span>张'
-    : '命运已为你展开七张牌<br>凭直觉选择<span class="counter">3</span>张';
-  
-  setTimeout(() => {
-    stage = 'draw';
-    const deckArea = document.getElementById('deckArea');
-    
-    // Fan angles: spread 7 cards
-    const totalCards = 7;
-    const maxAngle = 28;
-    const cardW = 140, cardH = 210;
-    
-    deckArea.innerHTML = '<div class="fan-container" id="fanContainer"></div>';
-    const fanContainer = document.getElementById('fanContainer');
-    
-    fanCards.forEach((card, i) => {
-      const angle = maxAngle * (i - (totalCards-1)/2) / ((totalCards-1)/2);
-      const arcY = Math.abs(angle) * 1.8;
-      const zIndex = totalCards - Math.abs(i - (totalCards-1)/2);
-      
-      const wrap = document.createElement('div');
-      wrap.className = 'fan-card-wrap';
-      wrap.style.transform = `rotate(${angle}deg) translateY(${arcY}px)`;
-      wrap.style.zIndex = zIndex;
-      wrap.style.opacity = '0';
-      wrap.setAttribute('data-fan-index', i);
-      wrap.addEventListener('click', (e) => {
-        e.stopPropagation();
-        selectFanCard(i, wrap);
-      });
-      
-      // Glow underlay
-      const glow = document.createElement('div');
-      glow.className = 'fan-glow';
-      wrap.appendChild(glow);
-      
-      // Card (back-only, smaller)
-      const cardEl = document.createElement('div');
-      cardEl.className = 'card';
-      cardEl.style.width = Math.round(cardW * 0.82) + 'px';
-      cardEl.style.height = Math.round(cardH * 0.82) + 'px';
-      cardEl.style.transformStyle = 'flat';
-      cardEl.style.backfaceVisibility = 'visible';
+<div id="liveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-      const back = document.createElement('div');
-      back.className = 'card-back';
-      back.style.backfaceVisibility = 'visible';
-      back.innerHTML = createCardBackHTML();
-      cardEl.appendChild(back);
-      wrap.appendChild(cardEl);
-      
-      fanContainer.appendChild(wrap);
-      
-      // Stagger animation
-      setTimeout(() => {
-        wrap.style.opacity = '1';
-        wrap.style.transform = `rotate(${angle}deg) translateY(${arcY}px) scale(1)`;
-      }, 80 * i);
-    });
-  }, 650);
-}
-
-// ── Stage: SELECT ──
-function selectFanCard(fanIndex, wrapEl) {
-  if (stage !== 'draw') return;
-  const count = getCardCount();
-  
-  if (selectedIndices.includes(fanIndex)) {
-    // Clicking an already selected card when selection is complete → reveal
-    if (selectedIndices.length >= count) {
-      revealSelected();
-      return;
-    }
-    // Deselect
-    selectedIndices = selectedIndices.filter(i => i !== fanIndex);
-    wrapEl.classList.remove('selected');
-    currentDrawCount--;
-  } else {
-    if (selectedIndices.length >= count) {
-      // Remove oldest selection
-      const oldest = selectedIndices.shift();
-      const oldWrap = document.querySelector(`[data-fan-index="${oldest}"]`);
-      if (oldWrap) oldWrap.classList.remove('selected');
-      currentDrawCount--;
-    }
-    selectedIndices.push(fanIndex);
-    wrapEl.classList.add('selected');
-    currentDrawCount++;
-  }
-  
-  const inst = document.getElementById('instruction');
-  if (currentDrawCount >= count) {
-    inst.innerHTML = '命运之线已牵起<br>轻触任意已选牌面揭开谜底 ✨';
-  } else {
-    inst.innerHTML = count === 1
-      ? `命运已为你展开七张牌<br>凭直觉选择<span class="counter">1</span>张`
-      : `已选 <span class="counter">${currentDrawCount}</span> / <span class="counter">${count}</span> 张 · 继续选择`;
-  }
-}
-
-// ── Stage: REVEAL selected cards ──
-function revealSelected() {
-  if (stage !== 'draw' || selectedIndices.length === 0) return;
-  stage = 'reveal';
-  
-  drawnCards = selectedIndices.map(i => fanCards[i]);
-  const count = drawnCards.length;
-  
-  // Fade out unselected fan cards
-  document.querySelectorAll('.fan-card-wrap').forEach(w => {
-    if (!w.classList.contains('selected')) {
-      w.style.opacity = '0';
-      w.style.pointerEvents = 'none';
-    }
-  });
-  
-  document.getElementById('instruction').style.opacity = '0';
-  
-  const positions = count === 1 ? ['启示'] : ['过往', '当下', '未来'];
-  const revealArea = document.getElementById('revealArea');
-  revealArea.innerHTML = '';
-  revealArea.classList.add('active');
-  
-  setTimeout(() => {
-    drawnCards.forEach((card, i) => {
-      const slot = document.createElement('div');
-      slot.className = 'card-slot';
-      
-      const label = document.createElement('div');
-      label.className = 'card-label';
-      label.textContent = positions[i];
-      slot.appendChild(label);
-      
-      const cardEl = createFullCardElement(card, i);
-      cardEl.addEventListener('click', () => flipRevealCard(i, cardEl, slot));
-      
-      slot.appendChild(cardEl);
-      revealArea.appendChild(slot);
-      
-      // Stagger
-      setTimeout(() => {
-        slot.classList.add('revealed');
-        label.style.opacity = '1';
-        label.style.transform = 'translateY(0)';
-      }, 300 * i);
-    });
-  }, 400);
-  
-  // Clear fan after transition
-  setTimeout(() => {
-    document.getElementById('deckArea').innerHTML = '';
-  }, 800);
-}
-
-// ── Click fan card when selection complete → reveal ──
-// Override: when selection is complete, clicking any selected card reveals
-document.getElementById('deckArea').addEventListener('click', function(e) {
-  if (stage !== 'draw') return;
-  const wrap = e.target.closest('.fan-card-wrap');
-  if (!wrap) return;
-  const fanIndex = parseInt(wrap.getAttribute('data-fan-index'));
-  if (isNaN(fanIndex)) return;
-  
-  // If clicking an already selected card AND selection count is complete → reveal
-  if (selectedIndices.includes(fanIndex) && selectedIndices.length >= getCardCount()) {
-    revealSelected();
-  }
-  // Otherwise the selectFanCard handler on each wrap handles selection
-});
-
-// ── Flip revealed card ──
-let revealedCount = 0;
-function flipRevealCard(index, cardEl, slot) {
-  if (cardEl.classList.contains('flipped')) return;
-  cardEl.classList.add('flipped');
-  slot.classList.add('revealed');
-  revealedCount++;
-  
-  if (revealedCount >= drawnCards.length) {
-    setTimeout(() => showReading(), 1000);
-  }
-}
-
-// ── Show reading ──
-function showReading() {
-  const reading = document.getElementById('reading');
-  const summary = document.getElementById('cardSummary');
-  
-  if (drawnCards.length === 1) {
-    const card = drawnCards[0];
-    const pos = card.isReversed ? '逆位' : '正位';
-    summary.innerHTML = `
-      <div class="mini-card ${card.isReversed ? 'reversed-mini' : ''}">
-        <img class="mini-img ${card.isReversed ? 'reversed-img' : ''}" src="${cardImagePath(card.id)}" alt="${card.name}">
-        <div class="mini-name">${card.name}</div>
-        <div class="mini-pos">${card.roman} · ${card.en}</div>
-        <div class="mini-badge ${card.isReversed ? 'reversed-badge' : 'upright-badge'}">${pos}</div>
-      </div>
-    `;
-    const meaning = card.isReversed ? card.reversed : card.upright;
-    document.getElementById('readingText').textContent =
-      `命运为你揭开了${card.name}牌（${pos}）。${meaning}`;
-  } else {
-    summary.innerHTML = drawnCards.map((c, i) => {
-      const labels = ['过往', '当下', '未来'];
-      const p = c.isReversed ? '逆位' : '正位';
-      return `
-        <div class="mini-card ${c.isReversed ? 'reversed-mini' : ''}">
-          <img class="mini-img ${c.isReversed ? 'reversed-img' : ''}" src="${cardImagePath(c.id)}" alt="${c.name}">
-          <div class="mini-name">${c.name}</div>
-          <div class="mini-pos">${labels[i]}</div>
-          <div class="mini-badge ${c.isReversed ? 'reversed-badge' : 'upright-badge'}">${p}</div>
-        </div>
-      `;
-    }).join('');
-    
-    const [past, present, future] = drawnCards;
-    const pm = past.isReversed ? '逆位' : '正位';
-    const prm = present.isReversed ? '逆位' : '正位';
-    const fm = future.isReversed ? '逆位' : '正位';
-    const pastTxt = past.isReversed ? past.reversed : past.upright;
-    const presentTxt = present.isReversed ? present.reversed : present.upright;
-    const futureTxt = future.isReversed ? future.reversed : future.upright;
-    
-    document.getElementById('readingText').textContent =
-      `你的${past.name}牌（${pm}）揭示了过往的印记：${pastTxt}` +
-      `而今，${present.name}牌（${prm}）正指引着你当下的道路——${presentTxt}` +
-      `展望未来，${future.name}牌（${fm}）预示：${futureTxt}` +
-      `命运的织线已为你铺就，${past.name}、${present.name}与${future.name}——这三张牌共同描绘了你此刻的灵魂图景。`;
-  }
-  
-  reading.style.display = '';
-  reading.classList.add('active');
-  reading.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
-// ── Switch mode ──
-function switchMode(mode) {
-  currentMode = mode;
-  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-  revealedCount = 0;
-  selectedIndices = [];
-  drawnCards = [];
-  document.getElementById('revealArea').classList.remove('active');
-  document.getElementById('revealArea').innerHTML = '';
-  document.getElementById('reading').classList.remove('active');
-  document.getElementById('reading').style.display = 'none';
-  showDeck();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-// ── Reshuffle ──
-function reshuffle() {
-  revealedCount = 0;
-  selectedIndices = [];
-  drawnCards = [];
-  document.getElementById('revealArea').classList.remove('active');
-  document.getElementById('revealArea').innerHTML = '';
-  document.getElementById('reading').classList.remove('active');
-  document.getElementById('reading').style.display = 'none';
-  showDeck();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-// ── Init ──
-showDeck();
-</script>
+<script src="assets/js/cards.js"></script>
+<script src="assets/js/app.js"></script>
 </body>
 </html>
